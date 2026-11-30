@@ -1,0 +1,488 @@
+---
+// Internal tool — intentionally NOT in NAV_LINKS and not linked from any
+// page, plus an optional passphrase lock screen (PUBLIC_CERT_GEN_PASSPHRASE_HASH,
+// see .env.example). Neither is real authentication/user management — both
+// are client-side checks in a statically-served page, so anyone who reads
+// the source can bypass them. This is a speed bump for a trusted owner-only
+// tool, not an access-control system — see the Certificate of completion
+// template placeholder note in CLAUDE.md. The certificate itself is
+// rendered entirely client-side on a <canvas>; no data is sent to a server
+// or stored anywhere.
+import { getCollection } from 'astro:content';
+import '@fontsource-variable/inter';
+import '@fontsource/playfair-display/400.css';
+import '@fontsource/playfair-display/400-italic.css';
+import '@fontsource/playfair-display/700.css';
+import '@fontsource/playfair-display/900.css';
+import '@fontsource/great-vibes';
+import '../styles/global.css';
+import logo from '../assets/logo.png';
+import { SITE_TITLE, TRAINER_NAME, TRAINER_CREDENTIALS, TRAINER_TITLE } from '../consts';
+
+const programs = (await getCollection('courses'))
+  .sort((a, b) => a.data.order - b.data.order)
+  .map((c) => c.data.title);
+
+// Second layer beyond the secret URL: a SHA-256 hash of a passphrase, set
+// via PUBLIC_CERT_GEN_PASSPHRASE_HASH (see .env.example). Only the hash
+// ever reaches this file/the built JS — never the plaintext. Leave unset
+// to skip the lock screen entirely.
+const passphraseHash = import.meta.env.PUBLIC_CERT_GEN_PASSPHRASE_HASH || '';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <title>Certificate Generator | {SITE_TITLE} (Internal)</title>
+  </head>
+  <body class="min-h-screen bg-slate-100">
+    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <h1 class="text-2xl font-bold text-brand-800">Certificate Generator</h1>
+      <p class="mt-1 max-w-2xl text-sm text-slate-500">
+        Internal tool, not linked anywhere on the public site. Fill in the student's details, the
+        preview updates as you type, then download the finished PNG — nothing here is saved or
+        sent to a server.
+      </p>
+
+      <div id="gate" class="mt-8 max-w-sm rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+        <label for="gate-passphrase" class="text-sm font-medium text-slate-900">Passphrase</label>
+        <form id="gate-form" class="mt-2 space-y-3" autocomplete="off">
+          <input
+            id="gate-passphrase"
+            type="password"
+            autocomplete="off"
+            required
+            class="block w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
+          />
+          <p id="gate-error" class="text-sm text-red-600" role="alert" hidden>
+            Incorrect passphrase.
+          </p>
+          <button
+            type="submit"
+            class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand-700"
+          >
+            Unlock
+          </button>
+        </form>
+      </div>
+
+      <div id="tool" class="mt-8 grid gap-8 lg:grid-cols-[320px_1fr]" hidden>
+        <form id="cert-form" class="h-fit space-y-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+          <div>
+            <label for="studentName" class="text-sm font-medium text-slate-900">Student name</label>
+            <input
+              id="studentName"
+              type="text"
+              placeholder="e.g. Jordan Williams"
+              autocomplete="off"
+              maxlength="80"
+              class="mt-2 block w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
+            />
+          </div>
+
+          <div>
+            <label for="program" class="text-sm font-medium text-slate-900">Program</label>
+            <select
+              id="program"
+              class="mt-2 block w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
+            >
+              {programs.map((title) => <option value={title}>{title}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label for="completionDate" class="text-sm font-medium text-slate-900">Completion date</label>
+            <input
+              id="completionDate"
+              type="date"
+              class="mt-2 block w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
+            />
+          </div>
+
+          <button
+            id="downloadBtn"
+            type="button"
+            class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand-700"
+          >
+            Download certificate (PNG)
+          </button>
+
+          <p class="text-xs leading-relaxed text-slate-400">
+            Generated entirely in your browser from a blank template — no student data is
+            transmitted or stored. Save the PNG yourself once it looks right.
+          </p>
+        </form>
+
+        <div class="overflow-auto rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+          <canvas id="cert-canvas" width="2200" height="1480" class="h-auto w-full"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <script
+      define:vars={{
+        logoSrc: logo.src,
+        trainerName: TRAINER_NAME,
+        trainerCredentials: TRAINER_CREDENTIALS,
+        trainerTitle: TRAINER_TITLE,
+        passphraseHash,
+      }}
+    >
+      const canvas = document.getElementById('cert-canvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const NAVY_900 = '#001135';
+      const NAVY_800 = '#002454';
+      const NAVY_600 = '#003c7a';
+      const GOLD_600 = '#d97706';
+      const GOLD_500 = '#f59e0b';
+      const GOLD_400 = '#fbbf24';
+      const CREAM = '#fdfbf5';
+      const SLATE = '#51607a';
+
+      const logoImg = new Image();
+      logoImg.src = logoSrc;
+
+      const studentNameEl = document.getElementById('studentName');
+      const programEl = document.getElementById('program');
+      const dateEl = document.getElementById('completionDate');
+      dateEl.value = new Date().toISOString().slice(0, 10);
+
+      function formatDate(value) {
+        if (!value) return 'To be announced';
+        const [y, m, d] = value.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        return dt.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          timeZone: 'UTC',
+        });
+      }
+
+      function fitFontSize(text, family, maxWidth, maxSize, minSize, weight = '400') {
+        let size = maxSize;
+        while (size > minSize) {
+          ctx.font = `${weight} ${size}px "${family}"`;
+          if (ctx.measureText(text).width <= maxWidth) break;
+          size -= 2;
+        }
+        return size;
+      }
+
+      function drawLetterSpaced(text, cx, y, spacing) {
+        const chars = [...text];
+        const widths = chars.map((ch) => ctx.measureText(ch).width);
+        const total = widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+        let x = cx - total / 2;
+        const prevAlign = ctx.textAlign;
+        ctx.textAlign = 'left';
+        chars.forEach((ch, i) => {
+          ctx.fillText(ch, x, y);
+          x += widths[i] + spacing;
+        });
+        ctx.textAlign = prevAlign;
+      }
+
+      function drawStar(cx, cy, spikes, outerR, innerR, color) {
+        let rot = (Math.PI / 2) * 3;
+        const step = Math.PI / spikes;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - outerR);
+        for (let i = 0; i < spikes; i++) {
+          ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+          rot += step;
+          ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+          rot += step;
+        }
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+
+      function drawSeal(cx, cy, r) {
+        ctx.fillStyle = NAVY_600;
+        ctx.beginPath();
+        ctx.moveTo(cx - r * 0.45, cy + r * 0.75);
+        ctx.lineTo(cx - r * 0.1, cy + r * 1.7);
+        ctx.lineTo(cx - r * 0.3, cy + r * 1.7);
+        ctx.lineTo(cx - r * 0.6, cy + r * 0.85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(cx + r * 0.45, cy + r * 0.75);
+        ctx.lineTo(cx + r * 0.1, cy + r * 1.7);
+        ctx.lineTo(cx + r * 0.3, cy + r * 1.7);
+        ctx.lineTo(cx + r * 0.6, cy + r * 0.85);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = GOLD_500;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = NAVY_800;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.82, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = GOLD_500;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.68, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = NAVY_800;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawStar(cx, cy, 5, r * 0.5, r * 0.22, GOLD_500);
+      }
+
+      function draw() {
+        const name = studentNameEl.value.trim() || 'Student Name';
+        const program = programEl.value;
+        const dateText = formatDate(dateEl.value);
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = CREAM;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = GOLD_600;
+        ctx.lineWidth = 6;
+        ctx.strokeRect(40, 40, W - 80, H - 80);
+        ctx.strokeStyle = NAVY_800;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(58, 58, W - 116, H - 116);
+
+        // Left decorative panel
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(58, 58, 220, H - 116);
+        ctx.clip();
+        ctx.fillStyle = NAVY_800;
+        ctx.fillRect(58, 58, 220, H - 116);
+        ctx.fillStyle = GOLD_500;
+        ctx.beginPath();
+        ctx.moveTo(58, H * 0.32);
+        ctx.lineTo(58 + 220, H * 0.12);
+        ctx.lineTo(58 + 220, H * 0.26);
+        ctx.lineTo(58, H * 0.48);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = GOLD_400;
+        ctx.beginPath();
+        ctx.moveTo(58, H * 0.58);
+        ctx.lineTo(58 + 220, H * 0.76);
+        ctx.lineTo(58 + 220, H * 0.9);
+        ctx.lineTo(58, H * 0.74);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        const contentLeft = 58 + 220;
+        const contentWidth = W - 58 - contentLeft;
+        const centerX = contentLeft + contentWidth / 2;
+
+        const logoW = 260;
+        const logoH = logoImg.naturalWidth
+          ? (logoW * logoImg.naturalHeight) / logoImg.naturalWidth
+          : 150;
+        ctx.drawImage(logoImg, centerX - logoW / 2, 95, logoW, logoH);
+
+        ctx.textAlign = 'center';
+        let y = 95 + logoH + 85;
+
+        ctx.fillStyle = NAVY_800;
+        ctx.font = '900 86px "Playfair Display"';
+        ctx.fillText('CERTIFICATE', centerX, y);
+
+        y += 58;
+        ctx.fillStyle = GOLD_600;
+        ctx.font = '400 32px "Playfair Display"';
+        drawLetterSpaced('OF COMPLETION', centerX, y, 7);
+
+        y += 55;
+        ctx.strokeStyle = GOLD_500;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(centerX - 170, y);
+        ctx.lineTo(centerX - 20, y);
+        ctx.moveTo(centerX + 20, y);
+        ctx.lineTo(centerX + 170, y);
+        ctx.stroke();
+        ctx.save();
+        ctx.translate(centerX, y);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = GOLD_500;
+        ctx.fillRect(-7, -7, 14, 14);
+        ctx.restore();
+
+        y += 62;
+        ctx.fillStyle = SLATE;
+        ctx.font = 'italic 400 30px "Playfair Display"';
+        ctx.fillText('This certificate is proudly presented to', centerX, y);
+
+        y += 105;
+        const nameFontSize = fitFontSize(name, 'Great Vibes', contentWidth - 140, 118, 56);
+        ctx.font = `${nameFontSize}px "Great Vibes"`;
+        ctx.fillStyle = GOLD_600;
+        ctx.fillText(name, centerX, y);
+
+        const nameWidth = Math.min(ctx.measureText(name).width + 70, contentWidth - 60);
+        ctx.strokeStyle = NAVY_600;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(centerX - nameWidth / 2, y + 28);
+        ctx.lineTo(centerX + nameWidth / 2, y + 28);
+        ctx.stroke();
+
+        y += 100;
+        ctx.fillStyle = NAVY_800;
+        ctx.font = '400 32px "Playfair Display"';
+        ctx.fillText('has successfully completed all requirements for the', centerX, y);
+
+        y += 54;
+        ctx.font = '700 38px "Playfair Display"';
+        ctx.fillText(program, centerX, y);
+
+        y += 54;
+        ctx.font = '400 32px "Playfair Display"';
+        ctx.fillText('awarded by Ascend Professional Institute', centerX, y);
+
+        const rowY = H - 58 - 150;
+        drawSeal(centerX, rowY - 225, 85);
+
+        const col1X = contentLeft + contentWidth * 0.26;
+        const col2X = contentLeft + contentWidth * 0.74;
+        const lineW = contentWidth * 0.32;
+
+        ctx.font = '400 30px "Playfair Display"';
+        ctx.fillStyle = NAVY_800;
+        ctx.fillText(dateText, col1X, rowY - 18);
+        ctx.strokeStyle = NAVY_600;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(col1X - lineW / 2, rowY);
+        ctx.lineTo(col1X + lineW / 2, rowY);
+        ctx.stroke();
+        ctx.font = '600 20px "Inter Variable", sans-serif';
+        ctx.fillStyle = SLATE;
+        drawLetterSpaced('DATE', col1X, rowY + 36, 3);
+
+        ctx.font = '48px "Great Vibes"';
+        ctx.fillStyle = NAVY_800;
+        ctx.fillText(trainerName, col2X, rowY - 14);
+        ctx.strokeStyle = NAVY_600;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(col2X - lineW / 2, rowY);
+        ctx.lineTo(col2X + lineW / 2, rowY);
+        ctx.stroke();
+        ctx.font = '600 20px "Inter Variable", sans-serif';
+        ctx.fillStyle = SLATE;
+        ctx.fillText(`Dr. ${trainerName}, PMP`, col2X, rowY + 32);
+        ctx.fillText(trainerTitle, col2X, rowY + 56);
+
+        ctx.font = '600 22px "Playfair Display"';
+        ctx.fillStyle = NAVY_800;
+        drawLetterSpaced('ASCEND PROFESSIONAL INSTITUTE', centerX, H - 100, 3);
+        ctx.font = 'italic 400 18px "Playfair Display"';
+        ctx.fillStyle = '#7a869e';
+        ctx.fillText(
+          'Building Competence, Elevating Excellence, Advancing Careers',
+          centerX,
+          H - 72,
+        );
+      }
+
+      async function init() {
+        await Promise.all([
+          document.fonts.load('900 86px "Playfair Display"'),
+          document.fonts.load('700 38px "Playfair Display"'),
+          document.fonts.load('400 32px "Playfair Display"'),
+          document.fonts.load('italic 400 30px "Playfair Display"'),
+          document.fonts.load('600 22px "Playfair Display"'),
+          document.fonts.load('118px "Great Vibes"'),
+          document.fonts.load('48px "Great Vibes"'),
+          document.fonts.load('600 20px "Inter Variable"'),
+          new Promise((resolve) => {
+            if (logoImg.complete && logoImg.naturalWidth) resolve();
+            else logoImg.onload = resolve;
+          }),
+        ]);
+        draw();
+      }
+
+      function startTool() {
+        [studentNameEl, programEl, dateEl].forEach((el) => {
+          el.addEventListener('input', draw);
+          el.addEventListener('change', draw);
+        });
+
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+          canvas.toBlob((blob) => {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const safeName = (studentNameEl.value.trim() || 'certificate').replace(
+              /[^a-z0-9]+/gi,
+              '-',
+            );
+            a.href = url;
+            a.download = `ascend-certificate-${safeName}.png`;
+            a.click();
+            URL.revokeObjectURL(url);
+          }, 'image/png');
+        });
+
+        init();
+      }
+
+      // --- Passphrase gate -----------------------------------------------
+      // A client-side check like this only ever keeps out people who don't
+      // have the passphrase AND can't read the page source — it's a speed
+      // bump on top of the secret URL, not real authentication. Only the
+      // SHA-256 hash is ever present here or in the built JS.
+      const gateEl = document.getElementById('gate');
+      const toolEl = document.getElementById('tool');
+      const UNLOCK_KEY = 'cert-gen-unlocked-hash';
+
+      async function sha256Hex(text) {
+        const bytes = new TextEncoder().encode(text);
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      function unlockTool() {
+        gateEl.hidden = true;
+        toolEl.hidden = false;
+        startTool();
+      }
+
+      if (!passphraseHash || sessionStorage.getItem(UNLOCK_KEY) === passphraseHash) {
+        unlockTool();
+      } else {
+        const gateForm = document.getElementById('gate-form');
+        const gatePassphraseEl = document.getElementById('gate-passphrase');
+        const gateErrorEl = document.getElementById('gate-error');
+
+        gateForm.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const hash = await sha256Hex(gatePassphraseEl.value);
+          if (hash === passphraseHash) {
+            sessionStorage.setItem(UNLOCK_KEY, hash);
+            unlockTool();
+          } else {
+            gateErrorEl.hidden = false;
+            gatePassphraseEl.value = '';
+            gatePassphraseEl.focus();
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

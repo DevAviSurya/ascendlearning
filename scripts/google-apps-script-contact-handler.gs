@@ -1,36 +1,8 @@
-/**
- * Google Apps Script Web App for ContactForm.astro (Ascend Professional
- * Institute). This is NOT deployed as part of the Astro build — it's a
- * reference copy of code you paste into a Google Sheet's Apps Script
- * editor. Google hosts and runs it; this site stays fully static.
- *
- * What it does: validates an incoming submission (mirroring the checks in
- * src/components/ContactForm.astro and public/contact-handler.php) and, if
- * valid, appends one row to a "Contact Submissions" tab in the bound
- * Sheet. Always returns HTTP 200 (Apps Script Web Apps can't set other
- * status codes from doPost) with a JSON body {ok, message} so the client
- * can tell success from a validation failure.
- *
- * Setup:
- *   1. Open (or create) the Google Sheet you want submissions tracked in.
- *   2. Extensions > Apps Script. Delete the placeholder code and paste
- *      this whole file in.
- *   3. Deploy > New deployment > type "Web app".
- *        - Execute as: Me
- *        - Who has access: Anyone
- *   4. Authorize the script when prompted (it only needs access to this
- *      one Sheet).
- *   5. Copy the deployment's /exec URL into PUBLIC_FORM_ENDPOINT in .env.
- *   6. Any time you edit this script, use Deploy > Manage deployments >
- *      edit (pencil) > New version — the /exec URL stays the same, but
- *      edits don't reach the live deployment until you ship a new version.
- *
- * The sheet tab is created automatically (with a header row) on first
- * submission if it doesn't already exist.
- */
-
 const SHEET_NAME = 'Contact Submissions';
 const HEADERS = ['Timestamp', 'Name', 'Email', 'Phone', 'Reason for contacting'];
+
+// Keep this in sync with CONTACT_EMAIL in src/consts.ts.
+const NOTIFY_EMAIL = 'ascendlearning.courses@gmail.com';
 
 // Kept in sync with the client-side rules in ContactForm.astro.
 const NAME_PATTERN = /^[A-Za-zÀ-ɏ' .-]{2,100}$/;
@@ -60,6 +32,7 @@ function doPost(e) {
     }
 
     appendSubmission([new Date(), name, email, phone, reason]);
+    sendNotification(name, email, phone, reason);
 
     return respond(true, "Thanks! Your message has been sent — we'll be in touch shortly.");
   } catch (err) {
@@ -85,6 +58,25 @@ function validate(name, email, phone, reason) {
 
 function appendSubmission(row) {
   getOrCreateSheet().appendRow(row);
+}
+
+function sendNotification(name, email, phone, reason) {
+  try {
+    MailApp.sendEmail({
+      to: NOTIFY_EMAIL,
+      replyTo: email,
+      subject: `New contact form submission from ${name}`,
+      body:
+        `Name: ${name}\n` +
+        `Email: ${email}\n` +
+        `Phone: ${phone || '(not provided)'}\n\n` +
+        `Reason for contacting:\n${reason}`,
+    });
+  } catch (err) {
+    // Don't fail the submission just because the notification email
+    // couldn't be sent (e.g. MailApp quota exhausted) — the row is already
+    // safely in the Sheet.
+  }
 }
 
 function getOrCreateSheet() {

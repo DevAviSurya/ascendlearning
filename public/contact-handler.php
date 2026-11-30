@@ -3,7 +3,7 @@
 // file (not an Astro route), so it works as-is on any PHP-capable host
 // alongside the static `dist/` build — no Astro server adapter needed.
 //
-// TESTING: recipient is set to avi.surya@gmail.com. Change
+// TESTING: recipient is set to ascendlearning.courses@gmail.com. Change
 // CONTACT_RECIPIENT_EMAIL before going live.
 //
 // Point the site at this script by setting, in `.env`:
@@ -15,7 +15,7 @@
 // mail() call below for an SMTP library (e.g. PHPMailer) or a transactional
 // email provider (SendGrid, Postmark, SES) instead.
 
-const CONTACT_RECIPIENT_EMAIL = 'avi.surya@gmail.com';
+const CONTACT_RECIPIENT_EMAIL = 'ascendlearning.courses@gmail.com';
 const CONTACT_FROM_EMAIL = 'no-reply@ascendlearning.courses';
 
 header('Content-Type: application/json; charset=utf-8');

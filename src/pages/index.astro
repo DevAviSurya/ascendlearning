@@ -20,8 +20,9 @@ const highlights = [
 const individuals = [
   'Graduates and emerging professionals',
   'Mid-career professionals seeking advancement',
+  'Individuals wishing to pivot their careers or transition into a new professional path',
   'Aspiring business analysts and project managers',
-  'Current and future leaders',
+  'Current and aspiring leaders',
 ];
 
 const organizations = [
@@ -35,7 +36,7 @@ const whyAscend = [
   {
     icon: 'lucide:globe',
     title: 'Learning Without Borders',
-    description: 'Empowering students to learn, grow, and advance their careers from anywhere in the world.',
+    description: 'Empowering learners to learn, grow, and advance their careers from anywhere in the world.',
   },
   {
     icon: 'lucide:calendar-clock',
@@ -72,7 +73,7 @@ const whyAscend = [
     title="Build the capabilities organizations need for sustainable success"
     description="In a rapidly changing business environment, organizations need more than qualified employees — they need capable professionals, effective leaders, and strategic thinkers who can turn knowledge into results."
     primaryCta={{ label: 'Explore Programs', href: '/courses/' }}
-    secondaryCta={{ label: 'Meet Your Trainer', href: '/about/' }}
+    secondaryCta={{ label: 'Meet the founder', href: '/about/' }}
   />
 
   <section class="border-b border-slate-100 bg-white">
@@ -137,7 +138,7 @@ const whyAscend = [
     <SectionHeading
       eyebrow="Certificate Programs"
       title="Three courses. One certificate. Delivered online."
-      description="Each program is delivered as three 12-week courses. Complete all three to earn your Certificate of Completion."
+      description="Each program consists of three 12-week courses. Learners who successfully complete all three courses will earn a Certificate of Completion."
       align="center"
     />
 
@@ -156,21 +157,33 @@ const whyAscend = [
 
       <div class="mt-12 grid gap-8 sm:grid-cols-2">
         <div class="rounded-2xl border border-slate-200 bg-white p-8">
-          <h3 class="text-lg font-semibold text-slate-900">Leadership Development</h3>
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="text-lg font-semibold text-slate-900">Leadership Development</h3>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+              <Icon name="lucide:users" class="h-5 w-5" />
+            </div>
+          </div>
           <ul class="mt-4 space-y-2 text-sm text-slate-700">
-            <li>Strategic leadership</li>
-            <li>Emotional intelligence</li>
-            <li>Team effectiveness</li>
-            <li>Executive development</li>
+            <li>Leadership Assessment and Training</li>
+            <li>Strategic Leadership Workshops</li>
+            <li>Change Management Planning</li>
+            <li>Team Alignment and Engagement Workshops</li>
+            <li>Diversity and Organizational Culture</li>
           </ul>
         </div>
         <div class="rounded-2xl border border-slate-200 bg-white p-8">
-          <h3 class="text-lg font-semibold text-slate-900">Management Consulting</h3>
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="text-lg font-semibold text-slate-900">Management Consulting</h3>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+              <Icon name="lucide:briefcase" class="h-5 w-5" />
+            </div>
+          </div>
           <ul class="mt-4 space-y-2 text-sm text-slate-700">
-            <li>Transformation</li>
+            <li>Business Strategy</li>
             <li>Process improvement</li>
-            <li>Change management</li>
-            <li>Organizational effectiveness</li>
+            <li>Product Development</li>
+            <li>Technology Transformation</li>
+            <li>Proposal Writing</li>
           </ul>
         </div>
       </div>

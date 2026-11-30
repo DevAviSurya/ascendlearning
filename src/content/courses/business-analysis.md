@@ -2,9 +2,9 @@
 title: "Certificate in Business Analysis"
 tagline: "From foundational competencies to strategic analysis and solution evaluation."
 description: >
-  A three-course Business Analysis program that develops students from
+  A three-course Business Analysis program that develops learners from
   foundational business analysis competencies to advanced strategic analysis,
-  data-driven decision-making, and solution evaluation. Aligned with the
+  data-driven decision making, and solution evaluation. Aligned with the
   International Institute of Business Analysis (IIBA) and the BABOK Guide.
 totalHours: "108 instructional hours (3 courses x 36 hours)"
 deliveryMethod: "Online"
@@ -24,9 +24,9 @@ modules:
     title: "Business Analysis Fundamentals & Requirements Elicitation"
     duration: "12 weeks | 3 hours per week | 36 instructional hours"
     description: >
-      Introduces students to the business analysis profession, its role in
+      Introduces learners to the business analysis profession, its role in
       organizational change, and the fundamental competencies required to
-      identify business needs, engage stakeholders, and elicit, document,
+      identify business needs, engage stakeholders, elicit, document,
       analyze, and manage requirements. Establishes the foundation for
       applying BABOK principles and preparing for the ECBA certification
       examination.
@@ -44,10 +44,10 @@ modules:
     title: "Data Analytics and Business Process Modeling"
     duration: "12 weeks | 3 hours per week | 36 instructional hours"
     description: >
-      Develops students' ability to use data analytics and business process
+      Develops learners' ability to use data analytics and business process
       modeling techniques to investigate business problems, identify
       operational inefficiencies, establish performance measures, and
-      recommend process improvements. Students gain practical experience
+      recommend process improvements. learners gain practical experience
       using Excel, SQL, Power BI, and BPMN, integrating BABOK techniques such
       as data modeling, metrics and KPIs, decision analysis, root cause
       analysis, and business rules analysis.
@@ -69,7 +69,7 @@ modules:
       Focuses on the strategic dimensions of business analysis, including
       enterprise analysis, business strategy, business case development,
       solution design, risk assessment, change strategy, and solution
-      evaluation. Students learn to connect organizational strategy with
+      evaluation. learners learn to connect organizational strategy with
       business needs, assess alternative solutions, develop business cases,
       and evaluate whether implemented solutions deliver measurable business
       value, with emphasis on Strategy Analysis, Requirements Analysis and
@@ -89,9 +89,9 @@ modules:
 
 The program is structured to support two professional development pathways:
 
-- **ECBA (Entry Certificate in Business Analysis)** — develop foundational
+- **ECBA (Entry Certificate in Business Analysis)**: develop foundational
   knowledge, terminology, techniques, and practical competencies for
   individuals entering the business analysis profession.
-- **CBAP (Certified Business Analysis Professional)** — develop advanced
+- **CBAP (Certified Business Analysis Professional)**: develop advanced
   analytical, strategic, leadership, and solution evaluation competencies for
   experienced business analysis professionals.

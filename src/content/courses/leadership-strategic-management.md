@@ -26,14 +26,14 @@ modules:
     description: >
       Introduces the fundamental principles, theories, and practices of
       effective leadership. Learners explore leadership styles,
-      self-awareness, emotional intelligence, ethical decision-making, team
+      self-awareness, emotional intelligence, ethical decision making, team
       leadership, and developing effective leadership capabilities.
     outcomes:
       - "Explain foundational leadership theories, principles, models and contemporary leadership practices"
       - "Differentiate between leadership and management roles, responsibilities and approaches"
       - "Assess personal leadership strengths, development needs and leadership styles using appropriate self-assessment techniques"
       - "Apply emotional intelligence, self-awareness and interpersonal skills to enhance leadership effectiveness"
-      - "Demonstrate ethical leadership, accountability and sound decision-making in organizational settings"
+      - "Demonstrate ethical leadership, accountability and sound decision making in organizational settings"
       - "Apply effective approaches to motivating, engaging and developing individuals and teams"
       - "Demonstrate leadership skills in team building, delegation, performance management and collaborative problem-solving"
       - "Develop a personal leadership development plan aligned with professional goals and organizational expectations"
